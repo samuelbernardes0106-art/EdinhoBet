@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>EdinhoBet</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+body{font-family:Poppins;background:#0b0b0b;color:#fff;text-align:center}
+.container{display:flex;flex-wrap:wrap;justify-content:center}
+.card{background:#1a1a1a;margin:10px;padding:20px;border-radius:15px;width:350px}
+button{padding:10px;background:red;color:#fff;border:none;border-radius:8px;margin:5px}
+.setas{display:flex;justify-content:center;gap:10px}
+.valor{font-size:20px}
+canvas{background:#222;border-radius:10px}
+</style>
+</head>
+
+<body>
+
+<h1>Edinho<span style="color:red">Bet</span> 🎰</h1>
+<div id="saldo">Saldo: 1000</div>
+
+<div class="container">
+
+<!-- ROLETA -->
+<div class="card">
+<h2>🎡 Roleta</h2>
+<canvas id="roleta" width="200" height="200"></canvas>
+<div>⬆️</div>
+
+<div class="setas">
+<button onclick="mudar('roleta',-1)">⬅️</button>
+<div id="betRoleta">10</div>
+<button onclick="mudar('roleta',1)">➡️</button>
+</div>
+
+<select id="cor">
+<option value="red">Vermelho</option>
+<option value="black">Preto</option>
+</select>
+
+<button onclick="girarRoleta()">Girar</button>
+<p id="resRoleta"></p>
+</div>
+
+<!-- FOGUETE -->
+<div class="card">
+<h2>🚀 Foguete</h2>
+
+<div class="setas">
+<button onclick="mudar('foguete',-1)">⬅️</button>
+<div id="betFoguete">10</div>
+<button onclick="mudar('foguete',1)">➡️</button>
+</div>
+
+<button onclick="startFoguete()">Iniciar</button>
+<button onclick="pararFoguete()">Parar</button>
+
+<canvas id="grafico" width="300" height="150"></canvas>
+<p id="resFoguete"></p>
+</div>
+
+<!-- JACKPOT -->
+<div class="card">
+<h2>🎰 Jackpot</h2>
+
+<div class="setas">
+<button onclick="mudar('jackpot',-1)">⬅️</button>
+<div id="betJackpot">10</div>
+<button onclick="mudar('jackpot',1)">➡️</button>
+</div>
+
+<div id="slot">🍒 🍋 💎</div>
+<button onclick="girarSlot()">Girar</button>
+<p id="resJackpot"></p>
+</div>
+
+</div>
+
+<script>
+let saldo=1000
+function atualizar(){document.getElementById("saldo").innerText="Saldo: "+saldo}
+
+// SETAS
+function mudar(tipo,v){
+ let el=document.getElementById("bet"+tipo.charAt(0).toUpperCase()+tipo.slice(1))
+ let num=parseInt(el.innerText)
+ num+=v
+ if(num<1)num=1
+ el.innerText=num
+}
+
+// ROLETA
+let angulo=0
+function desenharRoleta(){
+ let c=document.getElementById("roleta")
+ let ctx=c.getContext("2d")
+ for(let i=0;i<37;i++){
+  ctx.beginPath()
+  ctx.moveTo(100,100)
+  ctx.arc(100,100,100,i*(2*Math.PI/37),(i+1)*(2*Math.PI/37))
+  ctx.fillStyle=i==0?"green":(i%2==0?"black":"red")
+  ctx.fill()
+ }
+}
+desenharRoleta()
+
+function girarRoleta(){
+ let aposta=parseInt(document.getElementById("betRoleta").innerText)
+ if(aposta>saldo)return
+ saldo-=aposta
+
+ let canvas=document.getElementById("roleta")
+ let giro=Math.random()*720+720
+ canvas.style.transition="transform 2s"
+ canvas.style.transform=`rotate(${giro}deg)`
+
+ setTimeout(()=>{
+  let num=Math.floor(Math.random()*37)
+  let cor=num==0?"green":(num%2==0?"black":"red")
+  let escolha=document.getElementById("cor").value
+
+  if(cor===escolha){
+   saldo+=aposta*2
+   document.getElementById("resRoleta").innerHTML="🎉 GANHOU!!! número "+num
+  }else{
+   document.getElementById("resRoleta").innerText="Perdeu número "+num
+  }
+
+  atualizar()
+ },2000)
+}
+
+// FOGUETE
+let mult=1,rodando=false,dados=[],int
+
+function startFoguete(){
+ let aposta=parseInt(document.getElementById("betFoguete").innerText)
+ if(aposta>saldo)return
+ saldo-=aposta
+ atualizar()
+
+ mult=1
+ dados=[]
+ rodando=true
+
+ int=setInterval(()=>{
+  mult++
+  let valor = dados.length%2==0 ? mult : mult-1
+  dados.push(valor)
+  desenharGrafico()
+
+  if(Math.random()<0.03){
+   clearInterval(int)
+   rodando=false
+   document.getElementById("resFoguete").innerText="Explodiu 💥"
+  }
+ },200)
+}
+
+function pararFoguete(){
+ if(!rodando)return
+ clearInterval(int)
+ rodando=false
+
+ let aposta=parseInt(document.getElementById("betFoguete").innerText)
+ let ganho=aposta*mult
+ saldo+=ganho
+
+ document.getElementById("resFoguete").innerHTML="🎊 GANHOU x"+mult+" lucro "+ganho
+ atualizar()
+}
+
+function desenharGrafico(){
+ let c=document.getElementById("grafico")
+ let ctx=c.getContext("2d")
+ ctx.clearRect(0,0,300,150)
+
+ ctx.beginPath()
+ let lastX=0,lastY=150
+
+ for(let i=0;i<dados.length;i++){
+  let x=i*10
+  let y=150-dados[i]*5
+  if(i==0)ctx.moveTo(x,y)
+  else ctx.lineTo(x,y)
+  lastX=x
+  lastY=y
+ }
+
+ ctx.strokeStyle="lime"
+ ctx.stroke()
+
+ ctx.font="20px Arial"
+ ctx.fillText("🚀",lastX,lastY)
+}
+
+// JACKPOT
+function girarSlot(){
+ let aposta=parseInt(document.getElementById("betJackpot").innerText)
+ if(aposta>saldo)return
+ saldo-=aposta
+
+ let simbolos=["🍒","🍋","💎","7️⃣","⭐"]
+ let el=document.getElementById("slot")
+
+ let tempo=0
+ let anim=setInterval(()=>{
+  el.innerText=
+   simbolos[Math.floor(Math.random()*5)]+" "+
+   simbolos[Math.floor(Math.random()*5)]+" "+
+   simbolos[Math.floor(Math.random()*5)]
+
+  tempo++
+  if(tempo>20){
+   clearInterval(anim)
+
+   let a=simbolos[Math.floor(Math.random()*5)]
+   let b=simbolos[Math.floor(Math.random()*5)]
+   let c=simbolos[Math.floor(Math.random()*5)]
+
+   el.innerText=a+" "+b+" "+c
+
+   let ganho=0
+   if(a==b && b==c) ganho=aposta*20
+   else if(a==b||b==c||a==c) ganho=aposta*3
+
+   saldo+=ganho
+
+   document.getElementById("resJackpot").innerHTML="🎉 ganhou: "+ganho
+   atualizar()
+  }
+ },100)
+}
+
+atualizar()
+</script>
+
+</body>
+</html>
